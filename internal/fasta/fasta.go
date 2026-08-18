@@ -64,8 +64,7 @@ func Parse(path string) ([]Record, error) {
 		if strings.HasPrefix(line, ">") {
 			head := strings.TrimSpace(strings.TrimPrefix(line, ">"))
 			if head == "" {
-				cur = nil
-				continue
+				return nil, fmt.Errorf("fasta: empty header in %s", path)
 			}
 			id := strings.Fields(head)[0]
 			recs = append(recs, Record{ID: id})
@@ -73,20 +72,22 @@ func Parse(path string) ([]Record, error) {
 			continue
 		}
 		if cur == nil {
-			continue
+			return nil, fmt.Errorf("fasta: sequence data before any header in %s", path)
 		}
 		cur.Seq += line
 	}
 	if err := sc.Err(); err != nil {
 		return nil, fmt.Errorf("fasta: read %s: %w", path, err)
 	}
-	kept := recs[:0]
+	if len(recs) == 0 {
+		return nil, fmt.Errorf("fasta: no records in %s", path)
+	}
 	for _, r := range recs {
-		if r.Seq != "" {
-			kept = append(kept, r)
+		if r.Seq == "" {
+			return nil, fmt.Errorf("fasta: record %s has empty sequence", r.ID)
 		}
 	}
-	return kept, nil
+	return recs, nil
 }
 
 // DistanceMatrix computes all-pairs alignment, returning a full symmetric matrix

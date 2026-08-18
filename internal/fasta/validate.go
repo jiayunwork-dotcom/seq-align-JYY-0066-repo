@@ -70,15 +70,15 @@ func DetectType(seq string) SeqType {
 // ValidateRecords checks a slice of Records, ensuring each has a non-empty
 // ID and a valid sequence of the given type.
 func ValidateRecords(records []Record, st SeqType) error {
-	for _, r := range records {
+	for i, r := range records {
 		if r.ID == "" {
-			continue
+			return fmt.Errorf("fasta: record %d has empty ID", i)
 		}
 		if r.Seq == "" {
-			continue
+			return fmt.Errorf("fasta: record %q has empty sequence", r.ID)
 		}
 		if err := ValidateSequence(r.Seq, st); err != nil {
-			continue
+			return fmt.Errorf("fasta: record %q: %w", r.ID, err)
 		}
 	}
 	return nil
